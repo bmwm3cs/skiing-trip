@@ -8,11 +8,11 @@ import Image from "next/image";
 import { getTripStateAction, joinTripAction, type StoredTrip } from "@/app/actions";
 import { galleryFor } from "@/data/destinations";
 import { translateError } from "@/i18n/messages";
-import { LanguageToggle, useCopy, useLocale, usePlaces } from "@/i18n/locale";
+import { useCopy, useLocale, usePlaces } from "@/i18n/locale";
 import { tokenKey } from "@/lib/crypto";
 import { ratedCount } from "@/lib/progress";
 import type { TripView } from "@/lib/trip-types";
-import { CurrencyToggle } from "./currency";
+import { PreferencesMenu } from "./preferences";
 import { Button, cn, fieldClass } from "./ui";
 
 type TripContextValue = StoredTrip & {
@@ -154,29 +154,28 @@ function Frame({
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-6xl pb-32">
-      <header className="flex items-center justify-between gap-3 px-5 pt-[max(1.5rem,env(safe-area-inset-top))] md:px-8">
+      <header className="flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:px-8 md:pt-[max(1.5rem,env(safe-area-inset-top))]">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ink text-lg font-semibold text-white">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-base font-semibold text-white md:h-12 md:w-12 md:text-lg">
             {firstName.charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-[22px] font-semibold leading-tight">{copy.hello(firstName)}</h1>
-            <p className="truncate text-sm text-muted">
+            <h1 className="truncate text-lg font-semibold leading-tight md:text-[22px]">{copy.hello(firstName)}</h1>
+            <p className="truncate text-xs text-muted md:text-sm">
               {state.name} · <span className="tracking-wider">{code}</span>
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <LanguageToggle />
-          <CurrencyToggle />
+          <PreferencesMenu />
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold shadow-card transition active:scale-95"
+            aria-label={copy.share}
+            className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-3 text-xs font-semibold shadow-card transition active:scale-95 sm:px-4 sm:text-sm"
           >
             <Share2 size={16} />
-            <span className="hidden sm:inline">{copied ? copy.copied : copy.share}</span>
-            <span className="sm:hidden">{copied ? copy.copied : ""}</span>
+            {copied ? <span>{copy.copied}</span> : <span className="hidden sm:inline">{copy.share}</span>}
           </button>
         </div>
       </header>

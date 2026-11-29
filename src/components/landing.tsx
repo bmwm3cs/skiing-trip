@@ -3,13 +3,14 @@
 import { createTripAction } from "@/app/actions";
 import { galleryFor } from "@/data/destinations";
 import { messagesFor, translateError } from "@/i18n/messages";
-import { LanguageToggle, useCopy, useLocale, usePlaces } from "@/i18n/locale";
+import { useCopy, useLocale, usePlaces } from "@/i18n/locale";
 import { tokenKey } from "@/lib/crypto";
 import { ArrowRight, Hash, Mountain, Plane } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CurrencyToggle, useMoneyLabel } from "./currency";
+import { useMoneyLabel } from "./currency";
+import { PreferencesMenu } from "./preferences";
 import { Button, Card, Chip, Field, fieldClass } from "./ui";
 
 export function Landing() {
@@ -37,18 +38,17 @@ export function Landing() {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-6xl px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:px-8">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-tight">{copy.helloRiders}</h1>
-          <p className="text-sm text-muted">{copy.fromMuscat}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <LanguageToggle />
-          <CurrencyToggle />
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-white">
-            <Mountain size={20} />
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white md:h-12 md:w-12">
+            <Mountain size={18} />
           </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold leading-tight md:text-[28px]">{copy.helloRiders}</h1>
+            <p className="truncate text-xs text-muted md:text-sm">{copy.fromMuscat}</p>
+          </div>
         </div>
+        <PreferencesMenu />
       </header>
 
       <div className="mt-6 grid gap-8 md:grid-cols-[1.05fr_1fr] md:gap-10">

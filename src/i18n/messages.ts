@@ -3,6 +3,7 @@ import type { Locale } from "./types";
 const en = {
   language: "Language",
   currency: "Currency",
+  settings: "Settings",
   helloRiders: "Hello, riders",
   fromMuscat: "From Muscat · mid-January",
   tripCodePlaceholder: "Have a trip code?",
@@ -232,6 +233,7 @@ const en = {
 const ar: typeof en = {
   language: "اللغة",
   currency: "العملة",
+  settings: "الإعدادات",
   helloRiders: "مرحبًا يا ركاب",
   fromMuscat: "من مسقط · منتصف يناير",
   tripCodePlaceholder: "عندك رمز رحلة؟",
