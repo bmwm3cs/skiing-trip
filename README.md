@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Snowboard Trip Decider
 
-## Getting Started
+A mobile-first site for choosing a mid-January snowboard trip from Muscat. It compares Almaty (Shymbulak), Gudauri, Rosa Khutor and Shahdag. Friends join from one link, rate each place, and the result stays hidden until everyone has submitted.
 
-First, run the development server:
+## Run it locally
+
+You need Node.js 20 or newer.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000, create a trip, and share the code. Without Supabase, ratings are stored in `.data/store.json` on the machine running the server. That is fine for a rehearsal on your laptop. It is not fine on Vercel: the disk there is temporary, and votes will disappear. Connect Supabase before you send the link to anyone.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Connect Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open the SQL editor and run [`supabase/schema.sql`](supabase/schema.sql).
+3. In Project Settings → API, copy the project URL and the `service_role` key. Do not use the anon key, and do not put the service role key in any `NEXT_PUBLIC_` variable. The browser never talks to Supabase directly.
+4. Create `.env.local`:
 
-## Learn More
+```bash
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Restart `npm run dev`. New trips are stored in Supabase. Row level security is enabled with no public policies, so the anon key cannot read the tables. Only the server, using the service role, can.
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Push the project to GitHub (or use the Vercel CLI).
+2. Import it at [vercel.com/new](https://vercel.com/new).
+3. Add the same two environment variables: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+4. Deploy.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The site can be installed on a phone from the browser: Add to Home Screen. Trip pages are marked `noindex`.
+
+## How the decision works
+
+Each person scores every destination from 1 to 10 on ten questions. Heavier questions (snowboarding for the group, and the total cost) count more. A personal score is that weighted average, scaled to 100. The group score is the average of the personal scores.
+
+Nobody sees anyone else's numbers until every expected person has submitted, or the organizer ends voting early. People who have not submitted are left out of an early result.
+
+If two places tie, the winner is the one with the higher lowest score (the option nobody disliked as much), then the one more people ranked first, then the lower estimated week cost.
+
+## Tests
+
+```bash
+npm test
+```
+
+## Photos
+
+Photos are from Wikimedia Commons and are stored in `public/images`. The credit and license are shown on each picture. Figures in the app are planning numbers for a mid-January trip: published prices are marked, and anything that could not be confirmed is marked as an estimate or unconfirmed.
