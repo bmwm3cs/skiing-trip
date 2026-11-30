@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Arabic, Plus_Jakarta_Sans } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { CurrencyProvider } from "@/components/currency";
 import { LocaleProvider } from "@/i18n/locale";
 import "./globals.css";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <LocaleProvider>
           <CurrencyProvider>{children}</CurrencyProvider>
         </LocaleProvider>
+        <Analytics />
       </body>
     </html>
   );
