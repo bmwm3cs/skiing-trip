@@ -256,14 +256,18 @@ function Versus({ left, right, rows }: { left: Destination; right: Destination; 
                 return (
                   <div
                     key={destination.slug}
-                    className={cn("relative rounded-[18px] px-3 py-3", winner ? "bg-ink text-white" : "bg-soft")}
+                    className={cn("rounded-[18px] px-3 py-3", winner ? "bg-ink text-white" : "bg-soft")}
                   >
-                    {winner ? (
-                      <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-white text-ink">
-                        <Check size={12} strokeWidth={3} />
-                      </span>
-                    ) : null}
-                    <p className={cn("pe-5 text-sm leading-snug", winner && "font-semibold")}>{cellText(row, destination, currency, copy)}</p>
+                    <div className="flex items-start gap-2">
+                      <p className={cn("min-w-0 flex-1 text-sm leading-snug", winner && "font-semibold")}>
+                        {cellText(row, destination, currency, copy)}
+                      </p>
+                      {winner ? (
+                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-ink">
+                          <Check size={12} strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </div>
                     {row.bar ? <CostBar destination={destination} inverted={winner} /> : null}
                   </div>
                 );
