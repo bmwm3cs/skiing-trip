@@ -77,6 +77,15 @@ describe("part 2 voting", () => {
     expect(saveVote(db, { code: "ABCD23", tokenHash: "hash-noor", slug: "phuket", choice: "meh", now }).ok).toBe(false);
   });
 
+  it("accepts staying in Almaty as a part 2 vote", () => {
+    const db = twoPersonTrip();
+    const saved = saveVote(db, { code: "ABCD23", tokenHash: "hash-noor", slug: "almaty", choice: "love", now });
+    if (!saved.ok) throw new Error(saved.error);
+    expect(view(saved.db, "hash-noor").yourVotes).toEqual({ almaty: "love" });
+    expect(places.some((place) => place.slug === "almaty")).toBe(true);
+    expect(places).toHaveLength(7);
+  });
+
   it("ignores ratings left over from the first vote", () => {
     const db = twoPersonTrip();
     db.ratings.push({ memberId: "noor", destinationSlug: "almaty", criterionKey: "snowboarding", score: 9, note: null, updatedAt: now });

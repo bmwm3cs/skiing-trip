@@ -28,7 +28,8 @@ export type Place = {
   /** How the place usually looks in January. */
   januaryNote: Text;
   priceOmr: number;
-  flights: { out: FlightLeg; back: FlightLeg };
+  /** `out` is null when part 2 stays in Almaty and the only flight is home. */
+  flights: { out: FlightLeg | null; back: FlightLeg };
   flightNote?: Text;
   photos: Photo[];
   stay: { label: Text; photos: Photo[] };

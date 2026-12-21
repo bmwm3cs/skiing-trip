@@ -2,6 +2,15 @@
 
 export const photoCredits: Record<string, { credit: string; license: string; sourceUrl: string }> = {
   "/images/almaty/slope-1.jpg": {"credit":"Matti Blume · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Shymbulak,_Almaty_(P1180180).jpg"},
+  "/images/almaty/piste.jpg": {"credit":"Kurmanbek · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Shymbulak_mountain_in_February_2024_08.jpg"},
+  "/images/almaty/ridge.jpg": {"credit":"Kurmanbek · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Shymbulak_mountain_in_February_2024_04.jpg"},
+  "/images/almaty/medeu.jpg": {"credit":"Aizhan9610 · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Winter_season_in_Almaty.jpg"},
+  "/images/almaty/gondola.jpg": {"credit":"Kalabaha1969 · CC BY-SA 3.0","license":"CC BY-SA 3.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:%D0%9D%D0%BE%D0%B2%D0%B0%D1%8F_%D0%B3%D0%BE%D0%BD%D0%B4%D0%BE%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F_%D0%BB%D0%B8%D0%BD%D0%B8%D1%8F_%D0%9C%D0%B5%D0%B4%D0%B5%D0%BE-%D0%A8%D1%8B%D0%BC%D0%B1%D1%83%D0%BB%D0%B0%D0%BA._8-%D0%BC%D0%B5%D1%81%D1%82%D0%BD%D0%B0%D1%8F_%D0%BA%D0%B0%D0%B1%D0%B8%D0%BD%D0%B0..JPG"},
+  "/images/almaty/kok-tobe.jpg": {"credit":"Мирсаитов Ислам · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D0%BA-%D1%82%D0%BE%D0%B1%D0%B5_%D0%B7%D0%B8%D0%BC%D0%BE%D0%B9_%D0%B2_%D0%BD%D0%BE%D1%87%D0%BD%D0%BE%D0%B5_%D0%B2%D1%80%D0%B5%D0%BC%D1%8F.jpg"},
+  "/images/almaty/kok-tobe-view.jpg": {"credit":"Kurmanbek · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Kok_Tobe_from_cable_car_in_February_2024.jpg"},
+  "/images/almaty/bazaar.jpg": {"credit":"Bgag · CC0","license":"CC0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Green_Market,_Almaty.jpg"},
+  "/images/almaty/stay-1.jpg": {"credit":"Matti Blume · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Shymbulak,_Almaty_(P1180202).jpg"},
+  "/images/almaty/stay-2.jpg": {"credit":"Kurmanbek · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Shymbulak_mountain_in_February_2024_07.jpg"},
   "/images/cambodia/angkor-wat.jpg": {"credit":"Reinhard Onasch · CC BY-SA 3.0","license":"CC BY-SA 3.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Angkor_Wat_Sunrise_(209237385).jpeg"},
   "/images/cambodia/angkor-reflect.jpg": {"credit":"Juan Antonio Segal from Madrid, Spain · CC BY 2.0","license":"CC BY 2.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:Angkor_Wat,_Cambodia_(16301189495).jpg"},
   "/images/cambodia/bayon.jpg": {"credit":"Marcin Konsek · CC BY-SA 4.0","license":"CC BY-SA 4.0","sourceUrl":"https://commons.wikimedia.org/wiki/File:2016_Angkor,_Angkor_Thom,_Bajon_(47).jpg"},

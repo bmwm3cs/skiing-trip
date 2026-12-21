@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     template: "%s · Trip Decider",
   },
   description:
-    "Almaty won part 1. Now pick part 2: Cambodia, Laos, China, the Philippines, Koh Samui or Phuket.",
+    "Almaty won part 1. Now pick part 2: stay in Almaty, or go to Cambodia, Laos, China, the Philippines, Koh Samui or Phuket.",
   applicationName: "Trip Decider",
   appleWebApp: {
     capable: true,

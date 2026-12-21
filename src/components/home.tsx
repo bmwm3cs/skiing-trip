@@ -159,13 +159,13 @@ function PlaceCard({ place, priority }: { place: Place; priority: boolean }) {
 
         <div className="space-y-1 rounded-[20px] bg-soft px-3.5 py-3">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs font-medium text-muted">{copy.returnFlights}</span>
+            <span className="text-xs font-medium text-muted">{place.flights.out ? copy.returnFlights : copy.flightHome}</span>
             <span className="text-sm font-semibold">
               {price(place.priceOmr)} <span className="text-xs font-normal text-muted">{copy.perPerson}</span>
             </span>
           </div>
-          <FlightLine leg={place.flights.out} label={copy.fromAlmaty} />
-          <FlightLine leg={place.flights.back} label={copy.backHome} />
+          {place.flights.out ? <FlightLine leg={place.flights.out} label={copy.fromAlmaty} /> : null}
+          <FlightLine leg={place.flights.back} label={place.flights.out ? copy.backHome : copy.homeFromAlmaty} />
         </div>
 
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar">

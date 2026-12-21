@@ -11,6 +11,15 @@ const headers = {
 // [file under public/images, Commons file title]
 const jobs = [
   ["almaty/slope-1.jpg", "Shymbulak, Almaty (P1180180).jpg"],
+  ["almaty/piste.jpg", "Shymbulak mountain in February 2024 08.jpg"],
+  ["almaty/ridge.jpg", "Shymbulak mountain in February 2024 04.jpg"],
+  ["almaty/medeu.jpg", "Winter season in Almaty.jpg"],
+  ["almaty/gondola.jpg", "Новая гондольная линия Медео-Шымбулак. 8-местная кабина..JPG"],
+  ["almaty/kok-tobe.jpg", "Кок-тобе зимой в ночное время.jpg"],
+  ["almaty/kok-tobe-view.jpg", "Kok Tobe from cable car in February 2024.jpg"],
+  ["almaty/bazaar.jpg", "Green Market, Almaty.jpg"],
+  ["almaty/stay-1.jpg", "Shymbulak, Almaty (P1180202).jpg"],
+  ["almaty/stay-2.jpg", "Shymbulak mountain in February 2024 07.jpg"],
 
   ["cambodia/angkor-wat.jpg", "Angkor Wat Sunrise (209237385).jpeg"],
   ["cambodia/angkor-reflect.jpg", "Angkor Wat, Cambodia (16301189495).jpg"],

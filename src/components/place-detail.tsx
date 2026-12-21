@@ -91,14 +91,14 @@ export function PlaceDetail({ slug }: { slug: string }) {
 
         <Section title={`✈️ ${copy.flights}`}>
           <div className="mb-3 flex items-baseline justify-between rounded-[22px] bg-ink px-4 py-3.5 text-white">
-            <span className="text-sm text-white/70">{copy.returnFlights}</span>
+            <span className="text-sm text-white/70">{place.flights.out ? copy.returnFlights : copy.flightHome}</span>
             <span className="text-2xl font-semibold">
               {price(place.priceOmr)} <span className="text-xs font-normal text-white/60">{copy.perPerson}</span>
             </span>
           </div>
           <div className="space-y-2.5">
-            <FlightRoute leg={place.flights.out} label={copy.fromAlmaty} />
-            <FlightRoute leg={place.flights.back} label={copy.backHome} />
+            {place.flights.out ? <FlightRoute leg={place.flights.out} label={copy.fromAlmaty} /> : null}
+            <FlightRoute leg={place.flights.back} label={place.flights.out ? copy.backHome : copy.homeFromAlmaty} />
           </div>
           {place.flightNote ? <p className="mt-3 text-xs leading-relaxed text-muted">{tx(place.flightNote)}</p> : null}
         </Section>

@@ -34,6 +34,60 @@ export const phaseOne = {
 
 export const places: Place[] = [
   {
+    slug: "almaty",
+    name: { en: "Stay in Almaty", ar: "البقاء في ألماتي" },
+    country: { en: "Kazakhstan", ar: "كازاخستان" },
+    flag: "🇰🇿",
+    route: { en: "Shymbulak, Medeu & the city", ar: "شيمبولاك وميديو والمدينة" },
+    tagline: {
+      en: "No second flight. More snow days, then the direct flight home.",
+      ar: "بدون رحلة ثانية. أيام ثلج أكثر، ثم الطيران المباشر إلى البيت.",
+    },
+    vibe: [
+      { emoji: "🏂", label: { en: "More snowboarding", ar: "تزلج أكثر" } },
+      { emoji: "🏔️", label: { en: "Mountains", ar: "جبال" } },
+      { emoji: "✈️", label: { en: "One flight home", ar: "رحلة واحدة للعودة" } },
+    ],
+    weather: { emoji: "❄️", tempC: 0 },
+    januaryNote: {
+      en: "Deep winter: snow in the city, and colder bright days up at Shymbulak.",
+      ar: "شتاء عميق: ثلج في المدينة، وأيام أبرد وأكثر صفاء في شيمبولاك.",
+    },
+    priceOmr: 74,
+    flights: {
+      out: null,
+      back: leg("ALA", "MCT", [], 4, 45),
+    },
+    flightNote: {
+      en: "Only the flight home. SalamAir flies Almaty to Muscat direct in 4h 45m, twice a week. About OMR 74 one way in mid-January. Fares change.",
+      ar: "فقط رحلة العودة. سلام إير تطير من ألماتي إلى مسقط مباشرة في 4 ساعات و45 دقيقة، مرتين في الأسبوع. حوالي 74 ريالًا في منتصف يناير. الأسعار تتغير.",
+    },
+    photos: [
+      photo("/images/almaty/slope-1.jpg", "A chairlift crossing a groomed piste at Shymbulak"),
+      photo("/images/almaty/piste.jpg", "A wide snowy piste and chairlift at Shymbulak"),
+      photo("/images/almaty/ridge.jpg", "Snowy ridges and forest above the road to Shymbulak"),
+      photo("/images/almaty/medeu.jpg", "The Medeu skating rink in the snowy mountains above Almaty"),
+      photo("/images/almaty/gondola.jpg", "The Medeu to Shymbulak gondola over a snowy valley"),
+      photo("/images/almaty/kok-tobe.jpg", "Kok Tobe and the Almaty TV tower above the city on a winter night"),
+      photo("/images/almaty/kok-tobe-view.jpg", "A winter view from the Kok Tobe cable car"),
+      photo("/images/almaty/bazaar.jpg", "The meat hall at the Green Bazaar in Almaty"),
+    ],
+    stay: {
+      label: { en: "Mountain lodge at Shymbulak", ar: "نُزُل جبلي في شيمبولاك" },
+      photos: [
+        photo("/images/almaty/stay-1.jpg", "A mountain lodge on the snowy slope at Shymbulak"),
+        photo("/images/almaty/stay-2.jpg", "The view over the valley from Shymbulak"),
+      ],
+    },
+    things: [
+      { name: { en: "More days at Shymbulak", ar: "أيام أكثر في شيمبولاك" }, photo: photo("/images/almaty/piste.jpg", "A wide snowy piste and chairlift at Shymbulak") },
+      { name: { en: "Ice skating at Medeu", ar: "تزلج على الجليد في ميديو" }, photo: photo("/images/almaty/medeu.jpg", "The Medeu skating rink in the snowy mountains above Almaty") },
+      { name: { en: "Gondola up the valley", ar: "التلفريك صعودًا في الوادي" }, photo: photo("/images/almaty/gondola.jpg", "The Medeu to Shymbulak gondola over a snowy valley") },
+      { name: { en: "Kok Tobe at night", ar: "كوك توبه ليلًا" }, photo: photo("/images/almaty/kok-tobe.jpg", "Kok Tobe and the Almaty TV tower above the city on a winter night") },
+      { name: { en: "Green Bazaar", ar: "السوق الأخضر" }, photo: photo("/images/almaty/bazaar.jpg", "The meat hall at the Green Bazaar in Almaty") },
+    ],
+  },
+  {
     slug: "cambodia",
     name: { en: "Cambodia", ar: "كمبوديا" },
     country: { en: "Cambodia", ar: "كمبوديا" },
@@ -382,5 +436,5 @@ export function getPlace(slug: string): Place | undefined {
 }
 
 export function travelMinutes(place: Place): number {
-  return place.flights.out.minutes + place.flights.back.minutes;
+  return (place.flights.out?.minutes ?? 0) + place.flights.back.minutes;
 }

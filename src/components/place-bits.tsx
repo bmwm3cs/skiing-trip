@@ -105,12 +105,19 @@ export function FlightRoute({ leg, label }: { leg: FlightLeg; label: string }) {
 export function Journey({ next, dark = false }: { next?: Place | null; dark?: boolean }) {
   const copy = useCopy();
   const tx = useText();
-  const stops: { key: string; label: string; state: "home" | "done" | "next" }[] = [
-    { key: "mct", label: copy.muscat, state: "home" },
-    { key: "ala", label: `🇰🇿 ${copy.almaty}`, state: "done" },
-    { key: "next", label: next ? `${next.flag} ${tx(next.name)}` : "?", state: "next" },
-    { key: "home", label: copy.muscat, state: "home" },
-  ];
+  const staying = next?.slug === "almaty";
+  const stops: { key: string; label: string; state: "home" | "done" | "next" }[] = staying
+    ? [
+        { key: "mct", label: copy.muscat, state: "home" },
+        { key: "ala", label: `🇰🇿 ${copy.almaty}`, state: "next" },
+        { key: "home", label: copy.muscat, state: "home" },
+      ]
+    : [
+        { key: "mct", label: copy.muscat, state: "home" },
+        { key: "ala", label: `🇰🇿 ${copy.almaty}`, state: "done" },
+        { key: "next", label: next ? `${next.flag} ${tx(next.name)}` : "?", state: "next" },
+        { key: "home", label: copy.muscat, state: "home" },
+      ];
   return (
     <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
       {stops.map((stop, index) => (

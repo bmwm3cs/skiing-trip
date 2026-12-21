@@ -155,7 +155,8 @@ function TimeBars({ sorted }: { sorted: Place[] }) {
       <ul className="space-y-3">
         {sorted.map((place) => {
           const minutes = travelMinutes(place);
-          const outShare = (place.flights.out.minutes / max) * 100;
+          const outMinutes = place.flights.out?.minutes ?? 0;
+          const outShare = (outMinutes / max) * 100;
           const backShare = (place.flights.back.minutes / max) * 100;
           return (
             <li key={place.slug}>
@@ -174,10 +175,10 @@ function TimeBars({ sorted }: { sorted: Place[] }) {
                   </span>
                   <span className="mt-1 flex justify-between text-[11px] text-muted">
                     <span>
-                      {copy.fromAlmaty} {duration(place.flights.out.minutes)}
+                      {place.flights.out ? `${copy.fromAlmaty} ${duration(place.flights.out.minutes)}` : copy.stayHere}
                     </span>
                     <span>
-                      {copy.backHome} {duration(place.flights.back.minutes)}
+                      {place.flights.out ? copy.backHome : copy.homeFromAlmaty} {duration(place.flights.back.minutes)}
                     </span>
                   </span>
                 </span>
