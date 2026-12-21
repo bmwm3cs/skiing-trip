@@ -48,7 +48,7 @@ async function readFileStore(): Promise<Database> {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as Database;
     return {
-      trips: parsed.trips ?? [],
+      trips: (parsed.trips ?? []).map((trip) => ({ ...trip, phase2Status: trip.phase2Status ?? "voting" })),
       members: parsed.members ?? [],
       ratings: parsed.ratings ?? [],
     };
@@ -68,6 +68,7 @@ type TripSql = {
   name: string;
   expected_members: number;
   status: TripRow["status"];
+  phase2_status?: TripRow["phase2Status"] | null;
   organizer_member_id: string | null;
   created_at: string;
 };
@@ -97,6 +98,7 @@ function tripFromSql(row: TripSql): TripRow {
     name: row.name,
     expectedMembers: row.expected_members,
     status: row.status,
+    phase2Status: row.phase2_status ?? "voting",
     organizerMemberId: row.organizer_member_id,
     createdAt: row.created_at,
   };
@@ -200,6 +202,9 @@ async function saveSupabase(before: Database, after: Database): Promise<void> {
   }
 
   for (const trip of [...newTrips, ...updatedTrips]) {
+    const previous = before.trips.find((item) => item.id === trip.id);
+    // Only send phase2_status when it changes, so a database without the phase-2 migration keeps working.
+    const phase2 = previous && previous.phase2Status !== trip.phase2Status ? { phase2_status: trip.phase2Status } : {};
     const { error } = await supabase
       .from("trips")
       .update({
@@ -207,6 +212,7 @@ async function saveSupabase(before: Database, after: Database): Promise<void> {
         expected_members: trip.expectedMembers,
         status: trip.status,
         organizer_member_id: trip.organizerMemberId,
+        ...phase2,
       })
       .eq("id", trip.id);
     if (error) throw new Error(error.message);

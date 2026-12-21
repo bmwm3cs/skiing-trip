@@ -2,8 +2,8 @@
 
 import { hashToken, newCode, newId, newToken } from "@/lib/crypto";
 import { loadDatabase, saveDatabase, storageMode, withLock } from "@/lib/persist";
-import { closeVoting, createTrip, joinTrip, saveRatings, submitRatings, viewTrip } from "@/lib/trip-logic";
-import type { TripView } from "@/lib/trip-types";
+import { closeVoting, createTrip, joinTrip, saveVote, viewTrip } from "@/lib/trip-logic";
+import { emptyDatabase, type TripView } from "@/lib/trip-types";
 
 export type StoredTrip = {
   storage: "supabase" | "local";
@@ -38,7 +38,7 @@ export async function createTripAction(input: {
         const code = newCode();
         const existing = await loadDatabase(code);
         if (existing.trips.some((trip) => trip.code === code)) continue;
-        const base = storageMode().mode === "supabase" ? { trips: [], members: [], ratings: [] } : existing;
+        const base = storageMode().mode === "supabase" ? emptyDatabase() : existing;
         const token = newToken();
         const created = createTrip(base, {
           name: input.name,
@@ -98,23 +98,21 @@ export async function getTripStateAction(code: string, token: string | null): Pr
   }
 }
 
-export async function saveRatingsAction(input: {
+export async function saveVoteAction(input: {
   code: string;
   token: string;
-  destinationSlug: string;
-  scores: Record<string, number>;
-  note: string;
+  slug: string;
+  choice: string;
 }): Promise<Ok | Fail> {
   try {
     return await withLock(async () => {
       const code = input.code.toUpperCase();
       const before = await loadDatabase(code);
-      const saved = saveRatings(before, {
+      const saved = saveVote(before, {
         code,
         tokenHash: hashToken(input.token),
-        destinationSlug: input.destinationSlug,
-        scores: input.scores,
-        note: input.note,
+        slug: input.slug,
+        choice: input.choice,
         now: new Date().toISOString(),
       });
       if (!saved.ok) return saved;
@@ -124,28 +122,7 @@ export async function saveRatingsAction(input: {
       return { ok: true, ...stored(view) };
     });
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Could not save those ratings.");
-  }
-}
-
-export async function submitRatingsAction(input: { code: string; token: string }): Promise<Ok | Fail> {
-  try {
-    return await withLock(async () => {
-      const code = input.code.toUpperCase();
-      const before = await loadDatabase(code);
-      const submitted = submitRatings(before, {
-        code,
-        tokenHash: hashToken(input.token),
-        now: new Date().toISOString(),
-      });
-      if (!submitted.ok) return submitted;
-      await saveDatabase(before, submitted.db);
-      const view = viewTrip(submitted.db, code, hashToken(input.token));
-      if (!isView(view)) return view;
-      return { ok: true, ...stored(view) };
-    });
-  } catch (error) {
-    return fail(error instanceof Error ? error.message : "Could not submit your ratings.");
+    return fail(error instanceof Error ? error.message : "Could not save that vote.");
   }
 }
 

@@ -1,12 +1,27 @@
 export type TripStatus = "voting" | "revealed";
 export type StorageMode = "supabase" | "local";
 
+export const choices = ["love", "okay", "no"] as const;
+export type Choice = (typeof choices)[number];
+
+/** Votes reuse the ratings table: one row per person and place, under this criterion key. */
+export const VOTE_KEY = "pick";
+
+export const choiceScore: Record<Choice, number> = { love: 3, okay: 2, no: 1 };
+
+export function choiceFromScore(score: number): Choice | null {
+  return choices.find((choice) => choiceScore[choice] === score) ?? null;
+}
+
 export type TripRow = {
   id: string;
   code: string;
   name: string;
   expectedMembers: number;
+  /** The first vote (the ski stop). Kept for old trips; the app no longer changes it. */
   status: TripStatus;
+  /** The second vote (where to go after Almaty). */
+  phase2Status: TripStatus;
   organizerMemberId: string | null;
   createdAt: string;
 };
@@ -38,34 +53,32 @@ export type Database = {
 export type PublicMember = {
   id: string;
   name: string;
-  submitted: boolean;
+  done: boolean;
   isYou: boolean;
   isOrganizer: boolean;
 };
 
-export type RatingDTO = {
+export type VoteDTO = {
   memberId: string;
-  destinationSlug: string;
-  criterionKey: string;
-  score: number;
-  note: string | null;
+  slug: string;
+  choice: Choice;
 };
 
 export type TripView = {
   code: string;
   name: string;
   expectedMembers: number;
-  status: TripStatus;
+  revealed: boolean;
   you: {
     id: string;
     name: string;
     isOrganizer: boolean;
-    submitted: boolean;
+    done: boolean;
   } | null;
   tokenInvalid: boolean;
   members: PublicMember[];
-  yourRatings: RatingDTO[];
-  allRatings: RatingDTO[] | null;
+  yourVotes: Record<string, Choice>;
+  allVotes: VoteDTO[] | null;
 };
 
 export type ActionError = { ok: false; error: string };

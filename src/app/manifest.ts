@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Snowboard Trip Decider",
-    short_name: "Snow Trip",
-    description: "Compare four snowboard trips and let the group decide.",
+    name: "Trip Decider",
+    short_name: "Trip",
+    description: "Almaty won part 1. Compare six places for part 2 and let the group decide.",
     start_url: "/",
     display: "standalone",
     background_color: "#efefed",

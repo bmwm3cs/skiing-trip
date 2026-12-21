@@ -1,9 +1,19 @@
-import { criteria } from "@/data/criteria";
-import { destinations } from "@/data/destinations";
-import type { Database, RatingRow, TripView } from "./trip-types";
+import { places } from "@/data/places";
+import {
+  VOTE_KEY,
+  choiceFromScore,
+  choiceScore,
+  choices,
+  type Choice,
+  type Database,
+  type MemberRow,
+  type RatingRow,
+  type TripRow,
+  type TripView,
+  type VoteDTO,
+} from "./trip-types";
 
-const destinationSlugs = new Set(destinations.map((item) => item.slug));
-const criterionKeySet = new Set(criteria.map((item) => item.key));
+const placeSlugs = new Set(places.map((item) => item.slug));
 
 type Fail = { ok: false; error: string };
 type Ok = { ok: true; db: Database };
@@ -24,50 +34,58 @@ function memberByToken(db: Database, tripId: string, tokenHash: string) {
   return db.members.find((member) => member.tripId === tripId && member.tokenHash === tokenHash) ?? null;
 }
 
+function votesOf(db: Database, memberId: string): VoteDTO[] {
+  const votes: VoteDTO[] = [];
+  for (const rating of db.ratings) {
+    if (rating.memberId !== memberId || rating.criterionKey !== VOTE_KEY || !placeSlugs.has(rating.destinationSlug)) continue;
+    const choice = choiceFromScore(rating.score);
+    if (choice) votes.push({ memberId, slug: rating.destinationSlug, choice });
+  }
+  return votes;
+}
+
+function isDone(db: Database, memberId: string): boolean {
+  return votesOf(db, memberId).length === placeSlugs.size;
+}
+
+function tripMembers(db: Database, trip: TripRow): MemberRow[] {
+  return db.members.filter((member) => member.tripId === trip.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** The result opens when everyone expected has voted on every place, or the organizer ends it early. */
+export function isRevealed(db: Database, trip: TripRow): boolean {
+  if (trip.phase2Status === "revealed") return true;
+  const done = tripMembers(db, trip).filter((member) => isDone(db, member.id)).length;
+  return done >= trip.expectedMembers;
+}
+
 export function viewTrip(db: Database, code: string, tokenHash: string | null): TripView | Fail {
   const trip = tripByCode(db, code);
   if (!trip) return { ok: false, error: "No trip found with that code." };
-  const members = db.members
-    .filter((member) => member.tripId === trip.id)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const members = tripMembers(db, trip);
   const you = tokenHash ? members.find((member) => member.tokenHash === tokenHash) ?? null : null;
-  const tokenInvalid = Boolean(tokenHash) && !you;
-  const revealed = trip.status === "revealed";
-  const memberIds = new Set(members.map((member) => member.id));
-  const ratings = db.ratings.filter((rating) => memberIds.has(rating.memberId));
-  const toDto = (rating: RatingRow) => ({
-    memberId: rating.memberId,
-    destinationSlug: rating.destinationSlug,
-    criterionKey: rating.criterionKey,
-    score: rating.score,
-    note: rating.note,
-  });
+  const revealed = isRevealed(db, trip);
+  const yourVotes: Record<string, Choice> = {};
+  if (you) for (const vote of votesOf(db, you.id)) yourVotes[vote.slug] = vote.choice;
 
   return {
     code: trip.code,
     name: trip.name,
     expectedMembers: trip.expectedMembers,
-    status: trip.status,
-    tokenInvalid,
+    revealed,
+    tokenInvalid: Boolean(tokenHash) && !you,
     you: you
-      ? {
-          id: you.id,
-          name: you.name,
-          isOrganizer: you.id === trip.organizerMemberId,
-          submitted: Boolean(you.submittedAt),
-        }
+      ? { id: you.id, name: you.name, isOrganizer: you.id === trip.organizerMemberId, done: isDone(db, you.id) }
       : null,
     members: members.map((member) => ({
       id: member.id,
       name: member.name,
-      submitted: Boolean(member.submittedAt),
+      done: isDone(db, member.id),
       isYou: you?.id === member.id,
       isOrganizer: member.id === trip.organizerMemberId,
     })),
-    yourRatings: you ? ratings.filter((rating) => rating.memberId === you.id).map(toDto) : [],
-    allRatings: revealed
-      ? ratings.filter((rating) => members.some((member) => member.id === rating.memberId && member.submittedAt)).map(toDto)
-      : null,
+    yourVotes,
+    allVotes: revealed ? members.filter((member) => isDone(db, member.id)).flatMap((member) => votesOf(db, member.id)) : null,
   };
 }
 
@@ -108,6 +126,7 @@ export function createTrip(
           name,
           expectedMembers: input.expectedMembers,
           status: "voting",
+          phase2Status: "voting",
           organizerMemberId: input.memberId,
           createdAt: input.now,
         },
@@ -134,7 +153,7 @@ export function joinTrip(
 ): (Ok & { code: string }) | Fail {
   const trip = tripByCode(db, input.code);
   if (!trip) return { ok: false, error: "No trip found with that code." };
-  if (trip.status === "revealed") {
+  if (isRevealed(db, trip)) {
     return { ok: false, error: "Voting is already closed for this trip." };
   }
   const name = cleanName(input.name, "name", 24);
@@ -170,103 +189,43 @@ export function joinTrip(
   };
 }
 
-export function saveRatings(
+export function saveVote(
   db: Database,
-  input: {
-    code: string;
-    tokenHash: string;
-    destinationSlug: string;
-    scores: Record<string, number>;
-    note: string;
-    now: string;
-  },
+  input: { code: string; tokenHash: string; slug: string; choice: string; now: string },
 ): Ok | Fail {
   const trip = tripByCode(db, input.code);
   if (!trip) return { ok: false, error: "No trip found with that code." };
-  if (trip.status === "revealed") {
-    return { ok: false, error: "Voting is closed, so ratings can no longer change." };
+  if (isRevealed(db, trip)) {
+    return { ok: false, error: "Voting is closed, so votes can no longer change." };
   }
   const member = memberByToken(db, trip.id, input.tokenHash);
   if (!member) return { ok: false, error: "Open the trip again from this phone so we know who you are." };
-  if (!destinationSlugs.has(input.destinationSlug)) {
+  if (!placeSlugs.has(input.slug)) {
     return { ok: false, error: "That destination is not part of this trip." };
   }
-  const note = input.note.trim().slice(0, 280);
-  const rows: RatingRow[] = [];
-  for (const [key, score] of Object.entries(input.scores)) {
-    if (!criterionKeySet.has(key)) return { ok: false, error: "One of the rating questions is not valid." };
-    if (!Number.isInteger(score) || score < 1 || score > 10) {
-      return { ok: false, error: "Scores have to be whole numbers from 1 to 10." };
-    }
-    rows.push({
-      memberId: member.id,
-      destinationSlug: input.destinationSlug,
-      criterionKey: key,
-      score,
-      note: note || null,
-      updatedAt: input.now,
-    });
+  if (!(choices as readonly string[]).includes(input.choice)) {
+    return { ok: false, error: "That vote is not valid." };
   }
 
+  const row: RatingRow = {
+    memberId: member.id,
+    destinationSlug: input.slug,
+    criterionKey: VOTE_KEY,
+    score: choiceScore[input.choice as Choice],
+    note: null,
+    updatedAt: input.now,
+  };
   return {
     ok: true,
     db: {
       ...db,
       ratings: [
         ...db.ratings.filter(
-          (rating) => !(rating.memberId === member.id && rating.destinationSlug === input.destinationSlug),
+          (rating) =>
+            !(rating.memberId === member.id && rating.destinationSlug === input.slug && rating.criterionKey === VOTE_KEY),
         ),
-        ...rows,
+        row,
       ],
-    },
-  };
-}
-
-function ballotComplete(db: Database, memberId: string): boolean {
-  const mine = db.ratings.filter((rating) => rating.memberId === memberId);
-  for (const destination of destinations) {
-    for (const criterion of criteria) {
-      const row = mine.find(
-        (rating) => rating.destinationSlug === destination.slug && rating.criterionKey === criterion.key,
-      );
-      if (!row) return false;
-    }
-  }
-  return true;
-}
-
-function submittedCount(db: Database, tripId: string, members = db.members): number {
-  return members.filter((member) => member.tripId === tripId && member.submittedAt).length;
-}
-
-export function submitRatings(
-  db: Database,
-  input: { code: string; tokenHash: string; now: string },
-): (Ok & { revealed: boolean }) | Fail {
-  const trip = tripByCode(db, input.code);
-  if (!trip) return { ok: false, error: "No trip found with that code." };
-  if (trip.status === "revealed") {
-    return { ok: false, error: "Voting is already closed." };
-  }
-  const member = memberByToken(db, trip.id, input.tokenHash);
-  if (!member) return { ok: false, error: "Open the trip again from this phone so we know who you are." };
-  if (!ballotComplete(db, member.id)) {
-    return { ok: false, error: "Rate every destination before you submit." };
-  }
-
-  const members = db.members.map((item) =>
-    item.id === member.id ? { ...item, submittedAt: item.submittedAt ?? input.now } : item,
-  );
-  const revealed = submittedCount(db, trip.id, members) >= trip.expectedMembers;
-  return {
-    ok: true,
-    revealed,
-    db: {
-      ...db,
-      members,
-      trips: db.trips.map((item) =>
-        item.id === trip.id ? { ...item, status: revealed ? "revealed" : item.status } : item,
-      ),
     },
   };
 }
@@ -277,20 +236,20 @@ export function closeVoting(
 ): (Ok & { revealed: boolean }) | Fail {
   const trip = tripByCode(db, input.code);
   if (!trip) return { ok: false, error: "No trip found with that code." };
-  if (trip.status === "revealed") return { ok: true, revealed: true, db };
+  if (isRevealed(db, trip)) return { ok: true, revealed: true, db };
   const member = memberByToken(db, trip.id, input.tokenHash);
   if (!member || member.id !== trip.organizerMemberId) {
     return { ok: false, error: "Only the person who created the trip can close voting." };
   }
-  if (submittedCount(db, trip.id) < 1) {
-    return { ok: false, error: "Nobody has submitted ratings yet." };
+  if (!tripMembers(db, trip).some((item) => isDone(db, item.id))) {
+    return { ok: false, error: "Nobody has finished voting yet." };
   }
   return {
     ok: true,
     revealed: true,
     db: {
       ...db,
-      trips: db.trips.map((item) => (item.id === trip.id ? { ...item, status: "revealed" } : item)),
+      trips: db.trips.map((item) => (item.id === trip.id ? { ...item, phase2Status: "revealed" } : item)),
     },
   };
 }

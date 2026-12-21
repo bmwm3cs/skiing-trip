@@ -1,5 +1,5 @@
-import { Explore } from "@/components/explore";
+import { Home } from "@/components/home";
 
 export default function TripHomePage() {
-  return <Explore />;
+  return <Home />;
 }

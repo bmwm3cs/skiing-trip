@@ -1,114 +1,150 @@
-import { mkdir, writeFile } from "node:fs/promises";
+// Downloads the trip photos from Wikimedia Commons and writes src/data/photo-credits.ts.
+// Run with Node 20+: node scripts/download-images.mjs
+import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const headers = {
-  "User-Agent":
-    "SnowboardTripDecider/1.0 (personal group trip planner; local educational use)",
+  "User-Agent": "TripDecider/1.0 (personal group trip planner; local educational use)",
   Accept: "application/json",
 };
 
+// [file under public/images, Commons file title]
 const jobs = [
-  {
-    slug: "almaty",
-    items: [
-      {
-        title: "Shymbulak, Almaty (P1180180).jpg",
-        alt: "A chairlift crossing a groomed piste at Shymbulak",
-      },
-      {
-        title: "Shymbulak, Almaty (P1180190-RR).jpg",
-        alt: "Open snow and a chairlift on the Shymbulak slopes",
-      },
-      {
-        title: "Shymbulak, Almaty (P1180182).jpg",
-        alt: "Skiers on the snow below a Shymbulak peak",
-      },
-      {
-        title: "Shymbulak, Almaty (P1180203).jpg",
-        alt: "A tracked piste at Shymbulak with the high peaks behind it",
-      },
-    ],
-    searches: [],
-  },
-  {
-    slug: "gudauri",
-    items: [
-      {
-        title: "Snow on a mountain in Gudauri (Unsplash).jpg",
-        alt: "Snow-covered Caucasus ridge above Gudauri",
-      },
-      {
-        title: "Skiers (66529685).jpeg",
-        alt: "Skiers on a wide snowy slope",
-      },
-      {
-        title: "Greater Caucasus, Gudauri (1).jpg",
-        alt: "Greater Caucasus mountains around Gudauri",
-      },
-      {
-        title: "Greater Caucasus, Gudauri (2).jpg",
-        alt: "Open high-mountain terrain near Gudauri",
-      },
-      {
-        title: "Aragvi Canyon, Gudauri, Georgia.jpg",
-        alt: "The Aragvi canyon on the road up to Gudauri",
-      },
-    ],
-    searches: ["Gergeti Trinity Church Kazbegi"],
-  },
-  {
-    slug: "rosa-khutor",
-    items: [
-      {
-        title: "RosaSki2.jpg",
-        alt: "Skiers on the wide snowy runs at Rosa Khutor",
-      },
-      {
-        title: "RosaSki4.jpg",
-        alt: "Groomed pistes and trees on a Rosa Khutor slope",
-      },
-      {
-        title: "RosaSki3.jpg",
-        alt: "A chairlift above a Rosa Khutor slope with people on the snow",
-      },
-      {
-        title: "RosaSki6.jpg",
-        alt: "A skier looking up a steep tracked piste at Rosa Khutor",
-      },
-    ],
-    searches: [],
-  },
-  {
-    slug: "shahdag",
-    items: [
-      {
-        title: "Ski season in Shahdag.JPG",
-        alt: "Skiers at Shahdag Mountain Resort in winter",
-      },
-      {
-        title: "Shahdag Tourism Complex - Hotel and Ski Club - 01.jpg",
-        alt: "Shahdag hotel and ski club buildings",
-      },
-      {
-        title: "Shahdag Tourism Complex - Hotel and Ski Club - 02.jpg",
-        alt: "Resort hotels at Shahdag with the mountain behind them",
-      },
-      {
-        title: "Shahdag resort.jpg",
-        alt: "Overview of Shahdag Mountain Resort",
-      },
-      {
-        title: "Chairlift on foggy mountain (Unsplash).jpg",
-        alt: "A chairlift climbing into fog on the mountain",
-      },
-      {
-        title: "Shahdag Mountain Resort, 2025 views.jpg",
-        alt: "Shahdag resort and slopes",
-      },
-    ],
-    searches: [],
-  },
+  ["almaty/slope-1.jpg", "Shymbulak, Almaty (P1180180).jpg"],
+
+  ["cambodia/angkor-wat.jpg", "Angkor Wat Sunrise (209237385).jpeg"],
+  ["cambodia/angkor-reflect.jpg", "Angkor Wat, Cambodia (16301189495).jpg"],
+  ["cambodia/bayon.jpg", "2016 Angkor, Angkor Thom, Bajon (47).jpg"],
+  ["cambodia/bayon-2.jpg", "Bayon Temple Exterior View.jpg"],
+  ["cambodia/angkor-courtyard.jpg", "Angkor Wat Panorama View.jpg"],
+  ["cambodia/angkor-gate.jpg", "South gate (bis) in Angkor Thom Temple (1).jpg"],
+  ["cambodia/phnom-penh.jpg", "Royal Palace, Phnom Penh Cambodia 1.jpg"],
+  ["cambodia/mekong-sunset.jpg", "Phnom Penh.- Flower Tour Boat on Mekong.jpg"],
+  ["cambodia/countryside.jpg", "Countryside in Cheung Prey District.jpg"],
+  ["cambodia/tonle-sap.jpg", "Tonle Sap u siječnju.jpg"],
+  ["cambodia/stay-1.jpg", "Reasey Boutique Villa - Swimmingpool and SPA, Siem Reap, Cambodia, Night.jpg"],
+  ["cambodia/stay-2.jpg", "Angkor Heritage Boutique Hotel, Siem Reap, Cambodia.jpg"],
+  ["cambodia/angkor-sunrise.jpg", "Sunrise at Angkor Wat Cambodia.jpg"],
+  ["cambodia/ta-prohm.jpg", "Ta Prohm - TaProhm1265.jpg"],
+  ["cambodia/tuk-tuk.jpg", "Heading to Angkor.jpg"],
+  ["cambodia/pub-street.jpg", "2016 Siem Reab, Pub Street nocą.jpg"],
+  ["cambodia/market.jpg", "Phnom Penh Central Market - January 2020 - 2.jpg"],
+  ["cambodia/night-market.jpg", "Phnom Penh Night Market.jpg"],
+
+  ["laos/vang-vieng.jpg", "VientianeProvince VangVieng1 tango7174.jpg"],
+  ["laos/misty-morning.jpg", "Vang Vieng landscape-18-fruehmorgens-gje.jpg"],
+  ["laos/karsts.jpg", "Vang Vieng landscape-06-Berge-gje.jpg"],
+  ["laos/river.jpg", "Landschaft Umgebung von Vang Vieng Laos.jpg"],
+  ["laos/kuang-si.jpg", "Kuang Si Falls and a turquoise water pool in Luang Prabang province Laos.jpg"],
+  ["laos/luang-prabang.jpg", "View of Mount Phou Si and Mekong bank at sunset seen from Wat Chomphet in Luang Prabang Laos.jpg"],
+  ["laos/phou-si.jpg", "View from Mount Phou Si at sunset in Luang Prabang Laos.jpg"],
+  ["laos/mekong-lp.jpg", "Luang Prabang-Mekong-02-gje.jpg"],
+  ["laos/vientiane.jpg", "Vientiane-Pha That Luang-08-gje.jpg"],
+  ["laos/sunset-mekong.jpg", "Sunset Mekong Vientiane.JPG"],
+  ["laos/fields.jpg", "Vang Vieng-Lima Six-04-gje.jpg"],
+  ["laos/monks.jpg", "Luang-Prabang Laos Buddhist-Monks-01.jpg"],
+  ["laos/stay-1.jpg", "Row of five red wooden bungalows on stilts with terraces and steep roofs Otherside guesthouse Vang Vieng Laos.jpg"],
+  ["laos/stay-2.jpg", "Nam Song River Vang Vieng Laos.jpg"],
+  ["laos/stay-3.jpg", "Lobby lounge of Amantaka Suite Amantaka luxury Resort & Hotel Luang Prabang Laos.jpg"],
+  ["laos/balloon.jpg", "Vang Vieng - Hot Air Balloon (23871064013).jpg"],
+  ["laos/kayak.jpg", "Mekong-Bootsfahrt-04-gje.jpg"],
+  ["laos/kuang-si-2.jpg", "Kuang Si Falls and its turquoise tiered water pools in Luang Prabang province Laos.jpg"],
+  ["laos/night-market.jpg", "Luang Prabang Night Market 2016(3).jpg"],
+  ["laos/street.jpg", "Luang Prabang - 53893329539.jpg"],
+  ["laos/shop.jpg", "Luang Prabang - 53892082902.jpg"],
+
+  ["philippines/el-nido.jpg", "Island lagoon in Bacuit Bay, El Nido, Palawan, Philippines.jpg"],
+  ["philippines/el-nido-bay.jpg", "El Nido bay (2).jpg"],
+  ["philippines/bacuit.jpg", "Bacuit.JPG"],
+  ["philippines/bangka.jpg", "El Nido bay.jpg"],
+  ["philippines/lagoon.jpg", "El Nido Bay, Island lagoon, Tropical lagoon, Palawan, Philippines.jpg"],
+  ["philippines/town.jpg", "El Nido Town.jpg"],
+  ["philippines/manila-sunset.jpg", "Iconic Manila Bay sunset, Manila, Philippines.jpg"],
+  ["philippines/manila-sunrise.jpg", "Binondo-Port Area skyline from Manila Bay sunrise (Manila; 01-28-2023).jpg"],
+  ["philippines/binondo.jpg", "Kalesa at Binondo, Manila (January 2020).jpg"],
+  ["philippines/beach.jpg", "Nacpan Beach, El Nido, Philippines (37099953655).jpg"],
+  ["philippines/stay-1.jpg", "Lagen Resort, El Nido Palawan.jpg"],
+  ["philippines/stay-2.jpg", "Costa Palawan Resort 09 21 34 318000.jpeg"],
+  ["philippines/boat.jpg", "El Nido Palawan.jpg"],
+  ["philippines/big-lagoon.jpg", "Big Lagoon at El Nido, Palawan, Philippines.jpg"],
+  ["philippines/snorkel.jpg", "Snorkeling spot (48115549686).jpg"],
+  ["philippines/nacpan.jpg", "Nacpan Beach, El Nido, Philippines (37099905535).jpg"],
+
+  ["koh-samui/beach.jpg", "Chaweng-beach koh Samui.jpg"],
+  ["koh-samui/beach-2.jpg", "Koh Samui.jpg"],
+  ["koh-samui/lamai.jpg", "Lamai koh samui - panoramio.jpg"],
+  ["koh-samui/ang-thong.jpg", "Mu Ko Ang Thong National Park, Islands, Thailand.jpg"],
+  ["koh-samui/ang-thong-beach.jpg", "Ang Thong Beach.jpg"],
+  ["koh-samui/ang-thong-view.jpg", "Angthong National Marine Park 350 m. View point.JPG"],
+  ["koh-samui/ang-thong-islands.jpg", "Layers of limestone islands, Ang Thong National Marine Park.jpg"],
+  ["koh-samui/palms.jpg", "Koh Samui (THAILAND-LANDSCAPE) I (1552761385).jpg"],
+  ["koh-samui/pool-sunset.jpg", "Koh Samui (THAILAND-LANDSCAPE) II (1560828244).jpg"],
+  ["koh-samui/bophut-pier.jpg", "Pier in Bophut village in Ko Samui.jpg"],
+  ["koh-samui/stay-1.jpg", "Koh Samui Luxury Villa Pool.jpg"],
+  ["koh-samui/stay-2.jpg", "Chaweng Noi Beach, Koh Samui (48107256306).jpg"],
+  ["koh-samui/ang-thong-2.jpg", "Mu Ko Ang Thong, Bay 2, Thailand.jpg"],
+  ["koh-samui/big-buddha.jpg", "Suur Buddha.jpg"],
+  ["koh-samui/fisherman.jpg", "Fishermen`s village - panoramio (1).jpg"],
+  ["koh-samui/waterfall.jpg", "Namuang waterfall 2.jpg"],
+
+  ["phuket/phi-phi.jpg", "Maya Bay enclosed limestone cliffs and turquoise water Ko Phi Phi Le.jpg"],
+  ["phuket/maya-boats.jpg", "Maya Bay boats.jpg"],
+  ["phuket/phi-phi-island.jpg", "Phi Phi Islands, Thailand - 2014.jpg"],
+  ["phuket/phi-phi-clear.jpg", "Ko Phi Phi Le in early 2025 04.jpg"],
+  ["phuket/kata.jpg", "Kata Beach1.jpg"],
+  ["phuket/nai-harn.jpg", "Nai harn beach phuket (49).jpg"],
+  ["phuket/phang-nga.jpg", "Phang-nga Bay, leading to James Bond Island - panoramio.jpg"],
+  ["phuket/phang-nga-kayak.jpg", "Limestone cliffs and caves in Phang Nag Bay.jpg"],
+  ["phuket/old-town-2.jpg", "Phuket, Thailand - Row of buidlings.jpg"],
+  ["phuket/stay-1.jpg", "Le Piman Resort Pool 2009 - panoramio.jpg"],
+  ["phuket/stay-2.jpg", "Pool area view - CBK.jpg"],
+  ["phuket/phi-phi-2.jpg", "Phi phi le (9).jpg"],
+  ["phuket/james-bond.jpg", "Ko Tapu (James Bond) Island in Phang Nga Bay, Thailand.jpg"],
+  ["phuket/bangla.jpg", "Bangla Road Patong Thajsko 2018 4.jpg"],
+  ["phuket/old-town.jpg", "Phuket Old Town 3.jpg"],
+  ["phuket/night-market.jpg", "Night Market, Phuket, Thailand, 4 January 2022 - 01.jpg"],
+  ["phuket/fruit-market.jpg", "Phuket, Thailand January 2022 Market.jpg"],
+
+  ["china/zhangjiajie.jpg", "Belvédère enneigé des monts Tianzi, Zhangjiajie (2026).jpg"],
+  ["china/zhangjiajie-mist.jpg", "Zhangjiajie National Forest Park 张家界国家森林公园, Hunan, 2023 (52669865292).jpg"],
+  ["china/chongqing.png", "Chongqing Skyline At Night.png"],
+  ["china/skyline-dusk.jpg", "A View of Chongqing Central Business District.jpg"],
+  ["china/fog-bridge.jpg", "Chaotianmen Bridge Chongqing Yangtze River dusk fog 2026 dllu.jpg"],
+  ["china/fog-metro.jpg", "Nanjimen Rail Transit Bridge Chongqing 2026 dllu.jpg"],
+  ["china/night-fog.jpg", "Night view of Chongqing CBD at the angle across Yangtze river.jpg"],
+  ["china/nightscape.jpg", "Chongqing Nightscape.jpg"],
+  ["china/tianmen.jpg", "Snow in Mt. Tianmenshan (20250220 ~ Image 2).jpg"],
+  ["china/tianmen-frost.jpg", "Snow in Mt. Tianmenshan (20250220 ~ Image 3).jpg"],
+  ["china/hongyadong-fog.jpg", "洪崖洞 - panoramio - Han Lei.jpg"],
+  ["china/hongyadong-jan.jpg", "Chongqing, January 25, 2024 (9).jpg"],
+  ["china/stay-1.jpg", "Chongqing-Hotel Ramada-12-Zimmer-2012-gje.jpg"],
+  ["china/stay-2.jpg", "Chongqing-Hotel Ramada-20-Lobby-2012-gje.jpg"],
+  ["china/avatar.jpg", "Zhangjiajie National Forest Park 张家界国家森林公园, Hunan, 2023 (52669865292).jpg"],
+  ["china/glass-bridge.jpg", "Zhangjiajie Glass Bridge 20190726 (2).jpg"],
+  ["china/hongyadong.jpg", "洪崖洞 - Hongya Cave - 2015.04 - panoramio.jpg"],
+  ["china/hongyadong-night.jpg", "20250521 Hongyadong (223429).jpg"],
+  ["china/hotpot.jpg", "Chongqing hotpot 2.jpg"],
+  ["china/tea-house.jpg", "Slow Life in A Tea House 01 edited.jpg"],
+  ["china/street-food.jpg", "Street food stand in Chongqing, China (2019).jpg"],
+  ["china/jiefangbei.jpg", "31535-Chongqing (44877457445).jpg"],
 ];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function api(params) {
+  const url = new URL("https://commons.wikimedia.org/w/api.php");
+  for (const [key, value] of Object.entries({ action: "query", format: "json", ...params })) url.searchParams.set(key, value);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const response = await fetch(url, { headers });
+    const text = await response.text();
+    if (response.ok && text.startsWith("{")) {
+      const json = JSON.parse(text);
+      if (!json.error) return json;
+    }
+    await sleep(15000 * (attempt + 1));
+  }
+  throw new Error("Commons API kept refusing the request. Try again later.");
+}
 
 function stripHtml(value) {
   return String(value || "")
@@ -121,183 +157,68 @@ function stripHtml(value) {
     .trim();
 }
 
-function licenseOk(name) {
-  const text = (name || "").toLowerCase();
-  if (!text) return false;
-  if (text.includes("non-free") || text.includes("fair use") || text.includes("copyrighted")) {
+async function exists(file) {
+  try {
+    await access(file);
+    return true;
+  } catch {
     return false;
   }
-  return (
-    text.includes("cc") ||
-    text.includes("public domain") ||
-    text.includes("pd") ||
-    text.includes("unsplash") ||
-    text.includes("gpl") ||
-    text.includes("attribution")
-  );
-}
-
-async function queryTitles(titles) {
-  const url = new URL("https://commons.wikimedia.org/w/api.php");
-  url.searchParams.set("action", "query");
-  url.searchParams.set("format", "json");
-  url.searchParams.set("prop", "imageinfo");
-  url.searchParams.set("iiprop", "url|extmetadata|mime|size");
-  url.searchParams.set("iiurlwidth", "1400");
-  url.searchParams.set("titles", titles.map((title) => `File:${title}`).join("|"));
-  const response = await fetch(url, { headers });
-  if (!response.ok) throw new Error(`Commons API ${response.status}`);
-  const json = await response.json();
-  const pages = Object.values(json.query?.pages || {});
-  const byTitle = new Map();
-  for (const page of pages) {
-    if (page.missing !== undefined || !page.title) continue;
-    byTitle.set(page.title.replace(/^File:/, ""), page);
-  }
-  return byTitle;
-}
-
-async function searchTitles(term) {
-  const url = new URL("https://commons.wikimedia.org/w/api.php");
-  url.searchParams.set("action", "query");
-  url.searchParams.set("format", "json");
-  url.searchParams.set("list", "search");
-  url.searchParams.set("srnamespace", "6");
-  url.searchParams.set("srlimit", "6");
-  url.searchParams.set("srsearch", term);
-  const response = await fetch(url, { headers });
-  if (!response.ok) return [];
-  const json = await response.json();
-  return (json.query?.search || [])
-    .map((hit) => hit.title.replace(/^File:/, ""))
-    .filter((title) => /\.(jpe?g|png|webp)$/i.test(title));
-}
-
-function metaOf(page, alt) {
-  const info = page.imageinfo?.[0];
-  if (!info) return null;
-  const mime = info.mime || "";
-  if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) return null;
-  const extra = info.extmetadata || {};
-  const license = stripHtml(extra.LicenseShortName?.value);
-  if (!licenseOk(license)) return null;
-  const artist = stripHtml(extra.Artist?.value) || "Wikimedia Commons";
-  const credit = stripHtml(extra.Credit?.value);
-  const descriptionUrl = info.descriptionurl;
-  const downloadUrl = info.thumburl || info.url;
-  return {
-    alt,
-    artist: artist.slice(0, 180),
-    license,
-    credit: credit.slice(0, 180),
-    sourceUrl: descriptionUrl,
-    downloadUrl,
-    mime,
-  };
 }
 
 async function download(url, file) {
-  const response = await fetch(url, { headers });
-  if (!response.ok) throw new Error(`Download ${response.status} ${url}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  await writeFile(file, bytes);
-}
-
-function extFor(mime, url) {
-  if (mime === "image/png") return ".png";
-  if (mime === "image/webp") return ".webp";
-  if (url.toLowerCase().includes(".png")) return ".png";
-  if (url.toLowerCase().includes(".webp")) return ".webp";
-  return ".jpg";
-}
-
-function jsString(value) {
-  return JSON.stringify(value);
-}
-
-const galleries = {};
-
-for (const job of jobs) {
-  const titled = await queryTitles(job.items.map((item) => item.title));
-  const chosen = [];
-  const used = new Set();
-
-  for (const item of job.items) {
-    const page = titled.get(item.title);
-    const meta = page ? metaOf(page, item.alt) : null;
-    if (!meta) {
-      console.log(`skip ${job.slug}: ${item.title}`);
-      continue;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const response = await fetch(url, { headers });
+    if (response.ok) {
+      await writeFile(file, Buffer.from(await response.arrayBuffer()));
+      return;
     }
-    chosen.push(meta);
-    used.add(item.title);
-    if (chosen.length >= 6) break;
+    await sleep(10000 * (attempt + 1));
   }
+  throw new Error(`Could not download ${url}`);
+}
 
-  for (const term of job.searches) {
-    if (chosen.length >= 6) break;
-    const found = await searchTitles(term);
-    const fresh = found.filter((title) => !used.has(title)).slice(0, 4);
-    if (fresh.length === 0) continue;
-    const pages = await queryTitles(fresh);
-    for (const title of fresh) {
-      if (chosen.length >= 6) break;
-      const page = pages.get(title);
-      const alt = title.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]/g, " ");
-      const meta = page ? metaOf(page, alt) : null;
-      if (!meta) {
-        console.log(`skip search ${job.slug}: ${title}`);
-        continue;
-      }
-      chosen.push(meta);
-      used.add(title);
-      console.log(`search hit ${job.slug}: ${title}`);
-    }
+const info = new Map();
+for (let index = 0; index < jobs.length; index += 20) {
+  const titles = jobs.slice(index, index + 20).map(([, title]) => `File:${title}`);
+  const json = await api({
+    titles: titles.join("|"),
+    prop: "imageinfo",
+    iiprop: "url|extmetadata",
+    iiextmetadatafilter: "LicenseShortName|Artist",
+    iiurlwidth: "1600",
+  });
+  const normalized = new Map((json.query?.normalized ?? []).map((item) => [item.to, item.from]));
+  for (const page of Object.values(json.query?.pages ?? {})) {
+    const title = (normalized.get(page.title) ?? page.title).replace(/^File:/, "");
+    if (page.imageinfo?.[0]) info.set(title, page.imageinfo[0]);
   }
+  await sleep(2000);
+}
 
-  const dir = path.join("public", "images", job.slug);
-  await mkdir(dir, { recursive: true });
-  galleries[job.slug] = [];
-
-  let index = 1;
-  for (const image of chosen) {
-    const ext = extFor(image.mime, image.downloadUrl);
-    const filename = `${String(index).padStart(2, "0")}${ext}`;
-    await download(image.downloadUrl, path.join(dir, filename));
-    const credit = [image.artist, image.license].filter(Boolean).join(" · ");
-    galleries[job.slug].push({
-      src: `/images/${job.slug}/${filename}`,
-      alt: image.alt,
-      credit,
-      license: image.license,
-      sourceUrl: image.sourceUrl,
-    });
-    console.log(`saved ${job.slug}/${filename} (${image.license})`);
-    index += 1;
+const credits = {};
+for (const [file, title] of jobs) {
+  const image = info.get(title);
+  if (!image) throw new Error(`Commons has no file called "${title}"`);
+  const license = stripHtml(image.extmetadata?.LicenseShortName?.value) || "See source";
+  const artist = stripHtml(image.extmetadata?.Artist?.value).slice(0, 120) || "Wikimedia Commons";
+  const target = path.join("public", "images", file);
+  await mkdir(path.dirname(target), { recursive: true });
+  if (!(await exists(target))) {
+    await download(image.thumburl || image.url, target);
+    console.log(`saved ${file} (${license})`);
+    await sleep(500);
   }
+  credits[`/images/${file}`] = { credit: `${artist} · ${license}`, license, sourceUrl: image.descriptionurl };
 }
 
 const lines = [
-  `import type { GalleryImage } from "./types";`,
-  ``,
-  `export const galleries: Record<string, GalleryImage[]> = {`,
+  "// Generated by scripts/download-images.mjs. Do not edit by hand.",
+  "",
+  "export const photoCredits: Record<string, { credit: string; license: string; sourceUrl: string }> = {",
+  ...Object.entries(credits).map(([src, value]) => `  ${JSON.stringify(src)}: ${JSON.stringify(value)},`),
+  "};",
+  "",
 ];
-
-for (const [slug, images] of Object.entries(galleries)) {
-  lines.push(`  ${jsString(slug)}: [`);
-  for (const image of images) {
-    lines.push(`    {`);
-    lines.push(`      src: ${jsString(image.src)},`);
-    lines.push(`      alt: ${jsString(image.alt)},`);
-    lines.push(`      credit: ${jsString(image.credit)},`);
-    lines.push(`      license: ${jsString(image.license)},`);
-    lines.push(`      sourceUrl: ${jsString(image.sourceUrl)},`);
-    lines.push(`    },`);
-  }
-  lines.push(`  ],`);
-}
-
-lines.push(`};`, ``);
-await mkdir("src/data", { recursive: true });
-await writeFile(path.join("src", "data", "galleries.ts"), lines.join("\n"), "utf8");
-console.log("wrote src/data/galleries.ts");
+await writeFile(path.join("src", "data", "photo-credits.ts"), lines.join("\n"), "utf8");
+console.log(`wrote src/data/photo-credits.ts (${jobs.length} photos)`);

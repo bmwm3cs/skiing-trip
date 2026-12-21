@@ -1,6 +1,8 @@
-# Snowboard Trip Decider
+# Trip Decider
 
-A mobile-first site for choosing a mid-January snowboard trip from Muscat. It compares Almaty (Shymbulak), Gudauri, Rosa Khutor and Shahdag. Friends join from one link, rate each place, and the result stays hidden until everyone has submitted.
+A mobile-first site for planning a January trip from Muscat. Part 1 is decided: snowboarding in Almaty. Part 2 is the open vote: where to go after Almaty before flying home. The six options are Cambodia, Laos, the Philippines, Koh Samui, Phuket, and China (Chongqing and Zhangjiajie).
+
+Each place has photos of the scenery, things to do and the kind of room we'd book, plus the return flight price and route (Almaty → there → Muscat). Friends join from one link and tap one face per place. The result stays hidden until everyone has voted.
 
 ## Run it locally
 
@@ -38,11 +40,13 @@ The site can be installed on a phone from the browser: Add to Home Screen. Trip 
 
 ## How the decision works
 
-Each person scores every destination from 1 to 10 on ten questions. Heavier questions (snowboarding for the group, and the total cost) count more. A personal score is that weighted average, scaled to 100. The group score is the average of the personal scores.
+For each place, everyone picks one of three faces: 😍 Love it (2 points), 🙂 Could work (1 point) or 🙅 Not for me (0 points). The place with the most points wins.
 
-Nobody sees anyone else's numbers until every expected person has submitted, or the organizer ends voting early. People who have not submitted are left out of an early result.
+Nobody sees anyone else's votes until every expected person has voted on all six places, or the organizer ends voting early. People who have not finished are left out of an early result.
 
-If two places tie, the winner is the one with the higher lowest score (the option nobody disliked as much), then the one more people ranked first, then the lower estimated week cost.
+If two places tie, the winner is the one fewer people said "Not for me" to, then the one more people loved, then the cheaper flights.
+
+If your Supabase project was set up before part 2, run the last `alter table` line of `supabase/schema.sql` once. It adds the column that lets the organizer end voting early.
 
 ## Tests
 
@@ -52,4 +56,4 @@ npm test
 
 ## Photos
 
-Photos are from Wikimedia Commons and are stored in `public/images`. The credit and license are shown on each picture. Figures in the app are planning numbers for a mid-January trip: published prices are marked, and anything that could not be confirmed is marked as an estimate or unconfirmed.
+Photos are from Wikimedia Commons and are stored in `public/images`. The credit and license are shown on each picture. Room photos show the style of place we'd book, not a booked hotel. Flight prices are return totals per person in OMR, and do not include domestic transfers (Siem Reap, El Nido, Zhangjiajie).

@@ -1,4 +1,4 @@
--- Snowboard Trip Decider
+-- Trip Decider
 -- Run this once in the Supabase SQL editor.
 -- The app uses the service-role key on the server only.
 -- Row level security is on, with no public policies, so the anon key cannot read or write.
@@ -14,6 +14,11 @@ create table if not exists trips (
   organizer_member_id uuid,
   created_at timestamptz not null default now()
 );
+
+-- Second vote: where to go after Almaty. Safe to run on an existing database.
+alter table trips
+  add column if not exists phase2_status text not null default 'voting'
+  check (phase2_status in ('voting', 'revealed'));
 
 create table if not exists members (
   id uuid primary key default gen_random_uuid(),

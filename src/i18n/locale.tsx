@@ -1,9 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { localizePlace, localizePlaces } from "@/data/localize";
-import { destinations, getDestination } from "@/data/destinations";
-import type { Destination } from "@/data/types";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Text } from "@/data/types";
 import { messagesFor, type Messages } from "./messages";
 import { locales, type Locale } from "./types";
 
@@ -48,15 +46,9 @@ export function useCopy(): Messages {
   return messagesFor(locale);
 }
 
-export function usePlaces(): Destination[] {
+export function useText(): (text: Text) => string {
   const { locale } = useLocale();
-  return useMemo(() => localizePlaces(destinations, locale), [locale]);
-}
-
-export function usePlace(slug: string): Destination | undefined {
-  const { locale } = useLocale();
-  const place = getDestination(slug);
-  return place ? localizePlace(place, locale) : undefined;
+  return useCallback((text: Text) => text[locale], [locale]);
 }
 
 function cn(...parts: Array<string | false | null | undefined>): string {

@@ -1,83 +1,103 @@
 import { describe, expect, it } from "vitest";
-import { criteria } from "@/data/criteria";
-import { destinations } from "@/data/destinations";
-import { emptyDatabase, type Database } from "./trip-types";
-import { closeVoting, createTrip, joinTrip, saveRatings, submitRatings, viewTrip } from "./trip-logic";
+import { places } from "@/data/places";
+import { emptyDatabase, type Choice, type Database } from "./trip-types";
+import { closeVoting, createTrip, joinTrip, saveVote, viewTrip } from "./trip-logic";
 
-const now = "2026-11-29T00:00:00.000Z";
+const now = "2026-12-21T00:00:00.000Z";
 
-function fullScores(score: number): Record<string, number> {
-  return Object.fromEntries(criteria.map((item) => [item.key, score]));
-}
-
-function rateAll(db: Database, tokenHash: string, score: number): Database {
+function voteAll(db: Database, tokenHash: string, choice: Choice): Database {
   let next = db;
-  for (const destination of destinations) {
-    const saved = saveRatings(next, {
-      code: "ABCD23",
-      tokenHash,
-      destinationSlug: destination.slug,
-      scores: fullScores(score),
-      note: "",
-      now,
-    });
+  for (const place of places) {
+    const saved = saveVote(next, { code: "ABCD23", tokenHash, slug: place.slug, choice, now });
     if (!saved.ok) throw new Error(saved.error);
     next = saved.db;
   }
   return next;
 }
 
-describe("trip voting", () => {
-  it("hides other ratings until the expected number of people submit", () => {
-    const created = createTrip(emptyDatabase(), {
-      name: "January",
-      organizerName: "Noor",
-      expectedMembers: 2,
-      tripId: "trip",
-      memberId: "noor",
-      code: "ABCD23",
-      tokenHash: "hash-noor",
-      now,
-    });
-    expect(created.ok).toBe(true);
-    if (!created.ok) return;
+function twoPersonTrip(): Database {
+  const created = createTrip(emptyDatabase(), {
+    name: "January",
+    organizerName: "Noor",
+    expectedMembers: 2,
+    tripId: "trip",
+    memberId: "noor",
+    code: "ABCD23",
+    tokenHash: "hash-noor",
+    now,
+  });
+  if (!created.ok) throw new Error(created.error);
+  const joined = joinTrip(created.db, { code: "ABCD23", name: "Sam", memberId: "sam", tokenHash: "hash-sam", now });
+  if (!joined.ok) throw new Error(joined.error);
+  return joined.db;
+}
 
-    const joined = joinTrip(created.db, {
-      code: "ABCD23",
-      name: "Sam",
-      memberId: "sam",
-      tokenHash: "hash-sam",
-      now,
-    });
-    expect(joined.ok).toBe(true);
-    if (!joined.ok) return;
+function view(db: Database, tokenHash: string) {
+  const result = viewTrip(db, "ABCD23", tokenHash);
+  if ("error" in result) throw new Error(result.error);
+  return result;
+}
 
-    const withNoor = rateAll(joined.db, "hash-noor", 8);
-    const submitted = submitRatings(withNoor, { code: "ABCD23", tokenHash: "hash-noor", now });
-    expect(submitted.ok && submitted.revealed).toBe(false);
-    if (!submitted.ok) return;
+describe("part 2 voting", () => {
+  it("hides votes until everyone has voted on every place", () => {
+    const withNoor = voteAll(twoPersonTrip(), "hash-noor", "love");
+    const hidden = view(withNoor, "hash-sam");
+    expect(hidden.revealed).toBe(false);
+    expect(hidden.allVotes).toBeNull();
+    expect(hidden.yourVotes).toEqual({});
+    expect(hidden.members.find((member) => member.id === "noor")?.done).toBe(true);
 
-    const hidden = viewTrip(submitted.db, "ABCD23", "hash-sam");
-    expect("error" in hidden).toBe(false);
-    if ("error" in hidden) return;
-    expect(hidden.status).toBe("voting");
-    expect(hidden.allRatings).toBeNull();
-    expect(hidden.yourRatings).toHaveLength(0);
-    expect(hidden.members.filter((member) => member.submitted)).toHaveLength(1);
+    const partial = saveVote(withNoor, { code: "ABCD23", tokenHash: "hash-sam", slug: places[0].slug, choice: "no", now });
+    if (!partial.ok) throw new Error(partial.error);
+    expect(view(partial.db, "hash-sam").revealed).toBe(false);
+    expect(view(partial.db, "hash-sam").yourVotes).toEqual({ [places[0].slug]: "no" });
 
-    const withSam = rateAll(submitted.db, "hash-sam", 6);
-    const done = submitRatings(withSam, { code: "ABCD23", tokenHash: "hash-sam", now });
-    expect(done.ok && done.revealed).toBe(true);
-    if (!done.ok) return;
-
-    const open = viewTrip(done.db, "ABCD23", "hash-sam");
-    if ("error" in open) throw new Error(open.error);
-    expect(open.status).toBe("revealed");
-    expect(open.allRatings?.length).toBe(destinations.length * criteria.length * 2);
-    expect(open.allRatings?.some((rating) => rating.memberId === "noor")).toBe(true);
+    const done = voteAll(partial.db, "hash-sam", "okay");
+    const open = view(done, "hash-sam");
+    expect(open.revealed).toBe(true);
+    expect(open.allVotes).toHaveLength(places.length * 2);
   });
 
-  it("lets the organizer reveal early and blocks everyone else", () => {
+  it("changes a vote instead of adding a second one, and locks after the reveal", () => {
+    let db = twoPersonTrip();
+    for (const choice of ["love", "no"] as const) {
+      const saved = saveVote(db, { code: "ABCD23", tokenHash: "hash-noor", slug: "phuket", choice, now });
+      if (!saved.ok) throw new Error(saved.error);
+      db = saved.db;
+    }
+    expect(view(db, "hash-noor").yourVotes).toEqual({ phuket: "no" });
+
+    db = voteAll(voteAll(db, "hash-noor", "okay"), "hash-sam", "okay");
+    expect(saveVote(db, { code: "ABCD23", tokenHash: "hash-sam", slug: "phuket", choice: "love", now }).ok).toBe(false);
+  });
+
+  it("rejects unknown places and choices", () => {
+    const db = twoPersonTrip();
+    expect(saveVote(db, { code: "ABCD23", tokenHash: "hash-noor", slug: "gudauri", choice: "love", now }).ok).toBe(false);
+    expect(saveVote(db, { code: "ABCD23", tokenHash: "hash-noor", slug: "phuket", choice: "meh", now }).ok).toBe(false);
+  });
+
+  it("ignores ratings left over from the first vote", () => {
+    const db = twoPersonTrip();
+    db.ratings.push({ memberId: "noor", destinationSlug: "almaty", criterionKey: "snowboarding", score: 9, note: null, updatedAt: now });
+    expect(view(db, "hash-noor").yourVotes).toEqual({});
+  });
+
+  it("lets only the organizer end voting early, once someone has finished", () => {
+    const db = twoPersonTrip();
+    expect(closeVoting(db, { code: "ABCD23", tokenHash: "hash-noor" }).ok).toBe(false);
+
+    const withSam = voteAll(db, "hash-sam", "love");
+    expect(closeVoting(withSam, { code: "ABCD23", tokenHash: "hash-sam" }).ok).toBe(false);
+
+    const closed = closeVoting(withSam, { code: "ABCD23", tokenHash: "hash-noor" });
+    if (!closed.ok) throw new Error(closed.error);
+    const open = view(closed.db, "hash-noor");
+    expect(open.revealed).toBe(true);
+    expect(open.allVotes?.every((vote) => vote.memberId === "sam")).toBe(true);
+  });
+
+  it("still lets people join a trip whose first vote is closed", () => {
     const created = createTrip(emptyDatabase(), {
       name: "January",
       organizerName: "Noor",
@@ -89,62 +109,13 @@ describe("trip voting", () => {
       now,
     });
     if (!created.ok) throw new Error(created.error);
-    const rated = rateAll(created.db, "hash-noor", 9);
-    const submitted = submitRatings(rated, { code: "ABCD23", tokenHash: "hash-noor", now });
-    if (!submitted.ok) throw new Error(submitted.error);
-
-    const joined = joinTrip(submitted.db, {
-      code: "ABCD23",
-      name: "Sam",
-      memberId: "sam",
-      tokenHash: "hash-sam",
-      now,
-    });
-    if (!joined.ok) throw new Error(joined.error);
-    const blocked = closeVoting(joined.db, { code: "ABCD23", tokenHash: "hash-sam" });
-    expect(blocked.ok).toBe(false);
-
-    const closed = closeVoting(joined.db, { code: "ABCD23", tokenHash: "hash-noor" });
-    expect(closed.ok && closed.revealed).toBe(true);
+    const oldTrip = { ...created.db, trips: created.db.trips.map((trip) => ({ ...trip, status: "revealed" as const })) };
+    expect(joinTrip(oldTrip, { code: "ABCD23", name: "Sam", memberId: "sam", tokenHash: "hash-sam", now }).ok).toBe(true);
   });
 
   it("rejects a duplicate name and a full trip", () => {
-    const created = createTrip(emptyDatabase(), {
-      name: "January",
-      organizerName: "Noor",
-      expectedMembers: 2,
-      tripId: "trip",
-      memberId: "noor",
-      code: "ABCD23",
-      tokenHash: "hash-noor",
-      now,
-    });
-    if (!created.ok) throw new Error(created.error);
-    expect(
-      joinTrip(created.db, {
-        code: "ABCD23",
-        name: " noor ",
-        memberId: "x",
-        tokenHash: "h",
-        now,
-      }).ok,
-    ).toBe(false);
-    const joined = joinTrip(created.db, {
-      code: "ABCD23",
-      name: "Sam",
-      memberId: "sam",
-      tokenHash: "hash-sam",
-      now,
-    });
-    if (!joined.ok) throw new Error(joined.error);
-    expect(
-      joinTrip(joined.db, {
-        code: "ABCD23",
-        name: "Rami",
-        memberId: "rami",
-        tokenHash: "hash-rami",
-        now,
-      }).ok,
-    ).toBe(false);
+    const db = twoPersonTrip();
+    expect(joinTrip(db, { code: "ABCD23", name: " noor ", memberId: "x", tokenHash: "h", now }).ok).toBe(false);
+    expect(joinTrip(db, { code: "ABCD23", name: "Rami", memberId: "rami", tokenHash: "hash-rami", now }).ok).toBe(false);
   });
 });

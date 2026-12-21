@@ -1,15 +1,16 @@
 "use client";
 
 import { createTripAction } from "@/app/actions";
-import { galleryFor } from "@/data/destinations";
+import { places } from "@/data/places";
 import { messagesFor, translateError } from "@/i18n/messages";
-import { useCopy, useLocale, usePlaces } from "@/i18n/locale";
+import { useCopy, useLocale, useText } from "@/i18n/locale";
 import { tokenKey } from "@/lib/crypto";
-import { ArrowRight, Hash, Mountain, Plane } from "lucide-react";
+import { ArrowRight, Hash, Palmtree } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useMoneyLabel } from "./currency";
+import { usePrice } from "./currency";
+import { Journey, VibeChips } from "./place-bits";
 import { PreferencesMenu } from "./preferences";
 import { Button, Card, Chip, Field, fieldClass } from "./ui";
 
@@ -17,7 +18,8 @@ export function Landing() {
   const router = useRouter();
   const copy = useCopy();
   const { locale } = useLocale();
-  const places = usePlaces();
+  const tx = useText();
+  const price = usePrice();
   const [name, setName] = useState(messagesFor("en").defaultTripName);
   const [nameTouched, setNameTouched] = useState(false);
   const [organizer, setOrganizer] = useState("");
@@ -27,34 +29,35 @@ export function Landing() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [active, setActive] = useState(0);
-  const destination = places[active] ?? places[0];
-  const weekPrice = useMoneyLabel(destination.prices.total);
+  const place = places[active] ?? places[0];
 
   useEffect(() => {
     if (!nameTouched) setName(messagesFor(locale).defaultTripName);
   }, [locale, nameTouched]);
-  const photo = galleryFor(destination.slug)[0];
-  const behind = galleryFor(places[(active + 1) % places.length].slug)[0];
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-6xl px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:px-8">
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-white md:h-12 md:w-12">
-            <Mountain size={18} />
+            <Palmtree size={18} />
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold leading-tight md:text-[28px]">{copy.helloRiders}</h1>
+            <h1 className="truncate text-xl font-semibold leading-tight md:text-[28px]">{copy.helloTravellers}</h1>
             <p className="truncate text-xs text-muted md:text-sm">{copy.fromMuscat}</p>
           </div>
         </div>
         <PreferencesMenu />
       </header>
 
+      <div className="mt-5">
+        <Journey />
+      </div>
+
       <div className="mt-6 grid gap-8 md:grid-cols-[1.05fr_1fr] md:gap-10">
         <section className="min-w-0">
           <form
-            className="flex items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-card"
+            className="flex items-center gap-2 rounded-full bg-white p-1.5 ps-5 shadow-card"
             onSubmit={(event) => {
               event.preventDefault();
               const next = code.trim().toUpperCase();
@@ -83,52 +86,36 @@ export function Landing() {
               disabled={code.trim().length === 0}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white transition active:scale-95 disabled:opacity-30"
             >
-              <ArrowRight size={18} />
+              <ArrowRight size={18} className="rtl:rotate-180" />
             </button>
           </form>
-          {codeError ? <p className="mt-2 pl-5 text-sm text-red-600">{codeError}</p> : null}
+          {codeError ? <p className="mt-2 ps-5 text-sm text-red-600">{codeError}</p> : null}
 
-          <h2 className="mt-8 text-xl font-semibold">{copy.fourPlaces}</h2>
+          <h2 className="mt-8 text-xl font-semibold">{copy.sixPlaces}</h2>
           <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 no-scrollbar md:mx-0 md:px-0">
             {places.map((item, index) => (
               <Chip key={item.slug} active={index === active} onClick={() => setActive(index)}>
-                {item.country}
+                {item.flag} {tx(item.name)}
               </Chip>
             ))}
           </div>
 
-          <div className="relative mt-5 pr-5">
-            {behind ? (
-              <div className="absolute inset-y-6 -right-0 w-1/2 overflow-hidden rounded-[32px] opacity-90">
-                <Image src={behind.src} alt="" fill className="object-cover" sizes="300px" />
-              </div>
-            ) : null}
-            <article key={destination.slug} className="relative aspect-[4/5] overflow-hidden rounded-[32px] bg-ink shadow-float md:aspect-[5/6]">
-              {photo ? (
-                <Image src={photo.src} alt={photo.alt} fill priority className="object-cover" sizes="(max-width: 768px) 90vw, 560px" />
-              ) : null}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                <p className="text-sm text-white/75">
-                  {destination.flag} {destination.country} · {destination.resort}
-                </p>
-                <h3 className="mt-0.5 text-3xl font-semibold">{destination.name}</h3>
-                <p className="mt-1 max-w-sm text-sm text-white/80">{destination.bestFor}</p>
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <div className="rounded-2xl bg-white/15 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-md">
-                    <p className="text-[11px] text-white/70">{copy.weekEach}</p>
-                    <p className="text-sm font-semibold leading-snug">{weekPrice}</p>
-                  </div>
-                  <div className="rounded-2xl bg-white/15 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-md">
-                    <p className="flex items-center gap-1 text-[11px] text-white/70">
-                      <Plane size={11} /> {copy.stats.fromMuscat}
-                    </p>
-                    <p className="truncate text-sm font-semibold">{destination.travel.flightSummary}</p>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
+          <article key={place.slug} className="relative mt-5 aspect-[4/5] overflow-hidden rounded-[32px] bg-ink shadow-float md:aspect-[5/6]">
+            <Image src={place.photos[0].src} alt={place.photos[0].alt} fill priority className="object-cover" sizes="(max-width: 768px) 90vw, 560px" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+            <span className="absolute end-4 top-4 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-ink shadow-card">
+              {price(place.priceOmr)}
+            </span>
+            <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+              <p className="text-sm text-white/75">{tx(place.route)}</p>
+              <h3 className="mt-0.5 text-3xl font-semibold">
+                {place.flag} {tx(place.name)}
+              </h3>
+              <p className="mt-1 max-w-sm text-sm text-white/80">{tx(place.tagline)}</p>
+              <p className="mt-1 max-w-sm text-sm text-white/70">{tx(place.januaryNote)}</p>
+              <VibeChips place={place} tone="glass" className="mt-3" />
+            </div>
+          </article>
         </section>
 
         <section className="min-w-0">
@@ -141,11 +128,7 @@ export function Landing() {
                 event.preventDefault();
                 setPending(true);
                 setError(null);
-                const result = await createTripAction({
-                  name,
-                  organizerName: organizer,
-                  expectedMembers: size,
-                });
+                const result = await createTripAction({ name, organizerName: organizer, expectedMembers: size });
                 setPending(false);
                 if (!result.ok) {
                   setError(translateError(result.error, locale));
@@ -197,18 +180,23 @@ export function Landing() {
             </form>
           </Card>
 
-          <ul className="mt-4 grid grid-cols-3 gap-2 text-center">
-            {[
-              ["4", copy.statDestinations],
-              ["10", copy.statQuestions],
-              ["1", copy.statPick],
-            ].map(([value, label]) => (
-              <li key={label} className="rounded-3xl bg-white/60 px-2 py-4">
-                <p className="text-2xl font-semibold">{value}</p>
-                <p className="text-xs text-muted">{label}</p>
-              </li>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {places.slice(0, 6).map((item, index) => (
+              <button
+                key={item.slug}
+                type="button"
+                onClick={() => setActive(index)}
+                className="relative aspect-square overflow-hidden rounded-[20px] bg-ink"
+                aria-label={tx(item.name)}
+              >
+                <Image src={item.photos[0].src} alt="" fill className="object-cover" sizes="160px" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 p-2 text-start text-xs font-semibold text-white">
+                  {item.flag} {tx(item.name)}
+                </span>
+              </button>
             ))}
-          </ul>
+          </div>
         </section>
       </div>
     </main>

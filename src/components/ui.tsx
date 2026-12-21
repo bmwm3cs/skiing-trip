@@ -1,8 +1,6 @@
 "use client";
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import type { Confidence } from "@/data/types";
-import { useCopy } from "@/i18n/locale";
 
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
@@ -47,25 +45,6 @@ export function IconButton({
       )}
       {...props}
     />
-  );
-}
-
-export function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
-  const copy = useCopy();
-  const label =
-    confidence === "published" ? copy.confidence.published : confidence === "estimate" ? copy.confidence.estimate : copy.confidence.unconfirmed;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-        confidence === "published" && "bg-emerald-50 text-good",
-        confidence === "estimate" && "bg-amber-50 text-warn",
-        confidence === "unconfirmed" && "bg-soft text-muted",
-      )}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {label}
-    </span>
   );
 }
 

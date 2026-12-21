@@ -1,8 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import type { MoneyRange } from "@/data/types";
-import { formatMoney, type Currency } from "@/lib/money";
+import { formatPrice, type Currency } from "@/lib/money";
 import { useCopy } from "@/i18n/locale";
 import { cn } from "./ui";
 
@@ -37,9 +36,9 @@ export function useCurrency(): CurrencyContextValue {
   return value;
 }
 
-export function useMoneyLabel(range: MoneyRange): string {
+export function usePrice(): (omr: number) => string {
   const { currency } = useCurrency();
-  return formatMoney(range, currency);
+  return useCallback((omr: number) => formatPrice(omr, currency), [currency]);
 }
 
 const options = [

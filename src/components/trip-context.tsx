@@ -1,16 +1,15 @@
 "use client";
 
-import { Columns2, Mountain, Share2, SlidersHorizontal, Trophy } from "lucide-react";
+import { Columns2, Map as MapIcon, Palmtree, Share2, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { getTripStateAction, joinTripAction, type StoredTrip } from "@/app/actions";
-import { galleryFor } from "@/data/destinations";
+import { places } from "@/data/places";
 import { translateError } from "@/i18n/messages";
-import { useCopy, useLocale, usePlaces } from "@/i18n/locale";
+import { useCopy, useLocale } from "@/i18n/locale";
 import { tokenKey } from "@/lib/crypto";
-import { ratedCount } from "@/lib/progress";
 import type { TripView } from "@/lib/trip-types";
 import { PreferencesMenu } from "./preferences";
 import { Button, cn, fieldClass } from "./ui";
@@ -79,7 +78,7 @@ export function TripShell({ code, children }: { code: string; children: ReactNod
     return (
       <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-5">
         <span className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-card">
-          <Mountain size={22} />
+          <MapIcon size={22} />
         </span>
         <p className="mt-5 text-3xl font-semibold">{copy.tripMissing}</p>
         <p className="mt-2 text-muted">{error ? translateError(error, locale) : null}</p>
@@ -116,7 +115,7 @@ export function TripShell({ code, children }: { code: string; children: ReactNod
         warning={
           stored.storage === "local"
             ? (stored.warning ??
-              "Demo mode: ratings are saved on this server only. Connect Supabase before you share the link on the internet, or the votes can disappear.")
+              "Demo mode: votes are saved on this server only. Connect Supabase before you share the link on the internet, or the votes can disappear.")
             : null
         }
       >
@@ -199,23 +198,27 @@ function JoinScreen({
 }) {
   const copy = useCopy();
   const { locale } = useLocale();
-  const places = usePlaces();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const full = state.members.length >= state.expectedMembers;
-
-  const cover = galleryFor(places[0]?.slug ?? "almaty")[0];
+  const closed = state.revealed;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="relative h-[42dvh] min-h-64 overflow-hidden rounded-[32px] bg-ink">
-        {cover ? <Image src={cover.src} alt={cover.alt} fill priority className="object-cover" sizes="512px" /> : null}
+        <div className="absolute inset-0 grid grid-cols-2 grid-rows-3 gap-0.5">
+          {places.map((place, index) => (
+            <div key={place.slug} className="relative">
+              <Image src={place.photos[0].src} alt="" fill priority={index < 2} className="object-cover" sizes="256px" />
+            </div>
+          ))}
+        </div>
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20" />
         <span className="absolute left-4 top-4 rounded-full bg-white/80 px-3 py-1.5 text-xs font-semibold tracking-widest backdrop-blur-md">
           {code}
         </span>
-        <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+        <div className="absolute inset-x-0 bottom-0 p-5 pb-10 text-white">
           <p className="text-sm text-white/75">{copy.invited}</p>
           <h1 className="text-3xl font-semibold leading-tight">{state.name}</h1>
         </div>
@@ -259,16 +262,12 @@ function JoinScreen({
             onChange={(event) => setName(event.target.value)}
             maxLength={24}
             autoComplete="given-name"
-            disabled={full || state.status === "revealed"}
+            disabled={full || closed}
           />
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
-          {state.status === "revealed" ? (
-            <p className="text-sm text-muted">{copy.votingClosedJoin}</p>
-          ) : null}
-          {full && state.status !== "revealed" ? (
-            <p className="text-sm text-muted">{copy.groupFull}</p>
-          ) : null}
-          <Button type="submit" className="w-full" disabled={pending || full || state.status === "revealed" || name.trim().length === 0}>
+          {closed ? <p className="text-sm text-muted">{copy.votingClosedJoin}</p> : null}
+          {full && !closed ? <p className="text-sm text-muted">{copy.groupFull}</p> : null}
+          <Button type="submit" className="w-full" disabled={pending || full || closed || name.trim().length === 0}>
             {pending ? copy.joining : copy.joinTrip}
           </Button>
         </form>
@@ -278,22 +277,20 @@ function JoinScreen({
 }
 
 const tabs = [
-  { key: "explore", icon: Mountain },
+  { key: "home", icon: Palmtree },
   { key: "compare", icon: Columns2 },
-  { key: "rate", icon: SlidersHorizontal },
   { key: "results", icon: Trophy },
 ] as const;
 
 function hrefFor(code: string, key: (typeof tabs)[number]["key"]): string {
-  if (key === "explore") return `/t/${code}`;
+  if (key === "home") return `/t/${code}`;
   return `/t/${code}/${key}`;
 }
 
 function activeTab(pathname: string): (typeof tabs)[number]["key"] {
   if (pathname.includes("/compare")) return "compare";
-  if (pathname.includes("/rate")) return "rate";
   if (pathname.includes("/results")) return "results";
-  return "explore";
+  return "home";
 }
 
 function FloatingNav({ code, state }: { code: string; state: TripView }) {
@@ -307,8 +304,8 @@ function FloatingNav({ code, state }: { code: string; state: TripView }) {
           const Icon = tab.icon;
           const active = current === tab.key;
           const attention =
-            (tab.key === "rate" && state.you && !state.you.submitted && ratedCount(state.yourRatings) === 4) ||
-            (tab.key === "results" && state.status === "revealed");
+            (tab.key === "home" && state.you && !state.you.done && !state.revealed) ||
+            (tab.key === "results" && state.revealed);
           return (
             <Link
               key={tab.key}

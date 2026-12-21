@@ -16,15 +16,15 @@ const arabic = Noto_Sans_Arabic({
 
 export const metadata: Metadata = {
   title: {
-    default: "Snowboard Trip Decider",
-    template: "%s · Snowboard Trip",
+    default: "Trip Decider",
+    template: "%s · Trip Decider",
   },
   description:
-    "Compare Almaty, Gudauri, Rosa Khutor and Shahdag, then let the group pick the mid-January snowboard trip.",
-  applicationName: "Snowboard Trip Decider",
+    "Almaty won part 1. Now pick part 2: Cambodia, Laos, the Philippines, Koh Samui, Phuket or China.",
+  applicationName: "Trip Decider",
   appleWebApp: {
     capable: true,
-    title: "Snow Trip",
+    title: "Trip",
     statusBarStyle: "default",
   },
 };
