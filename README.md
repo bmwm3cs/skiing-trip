@@ -1,6 +1,6 @@
 # Trip Decider
 
-A mobile-first site for planning a January trip from Muscat. Part 1 is decided: snowboarding in Almaty. Part 2 is the open vote: where to go after Almaty before flying home. The six options are Cambodia, Laos, the Philippines, Koh Samui, Phuket, and China (Chongqing and Zhangjiajie).
+A mobile-first site for planning a January trip from Muscat. Part 1 is decided: snowboarding in Almaty. Part 2 is the open vote: where to go after Almaty before flying home. The six options are Cambodia, Laos, China (Chongqing and Zhangjiajie), the Philippines, Koh Samui, and Phuket.
 
 Each place has photos of the scenery, things to do and the kind of room we'd book, plus the return flight price and route (Almaty → there → Muscat). Friends join from one link and tap one face per place. The result stays hidden until everyone has voted.
 
